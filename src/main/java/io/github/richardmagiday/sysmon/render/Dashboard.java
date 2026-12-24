@@ -29,10 +29,17 @@ public final class Dashboard {
 
     private final boolean color;
     private final ZoneId zone;
+    private final boolean live;
 
-    public Dashboard(boolean color, ZoneId zone) {
+    /** @param live true for the full-screen view (adds the quit hint); false for one-off output */
+    public Dashboard(boolean color, ZoneId zone, boolean live) {
         this.color = color;
         this.zone = zone;
+        this.live = live;
+    }
+
+    public Dashboard(boolean color, ZoneId zone) {
+        this(color, zone, true);
     }
 
     public List<String> render(Snapshot s, History history, List<Rule> firing, List<AlertEngine.Event> recent,
@@ -44,7 +51,8 @@ public final class Dashboard {
                 + "  ·  " + CLOCK.format(s.at().atZone(zone)), width)));
         lines.add("");
 
-        int sparkWidth = Math.min(30, Math.max(0, (width - 40) / 2));
+        // Sparklines only make sense live. Their width depends on the terminal alone, so the layout doesn't shift.
+        int sparkWidth = live ? Math.min(30, Math.max(0, (width - 40) / 2)) : 0;
         int barWidth = Math.max(10, width - LABEL - 9 - (sparkWidth > 0 ? sparkWidth + 2 : 0) - 1);
 
         lines.add(meter("CPU", s.cpu(), barWidth, sparkWidth > 0 ? Sparkline.of(history.cpu.toArray(), sparkWidth, 1) : "", width));
@@ -54,7 +62,7 @@ public final class Dashboard {
             lines.add(meter("SWAP", s.swapFraction(), barWidth,
                     Format.bytes(s.swapUsed()) + " / " + Format.bytes(s.swapTotal()), width));
         }
-        int netSpark = Math.max(0, Math.min(20, (width - LABEL - 34) / 2));
+        int netSpark = live ? Math.max(0, Math.min(20, (width - LABEL - 34) / 2)) : 0;
         lines.add(Format.fit(String.format(Locale.ROOT, " %-" + (LABEL - 1) + "s↓ %-12s %s   ↑ %-12s %s", "NET",
                 Format.rate(s.rxRate()), Sparkline.of(history.rx.toArray(), netSpark, 0),
                 Format.rate(s.txRate()), Sparkline.of(history.tx.toArray(), netSpark, 0)), width));
@@ -84,8 +92,10 @@ public final class Dashboard {
                     p.rssBytes() < 0 ? "—" : Format.bytes(p.rssBytes())), width));
         }
         lines.addAll(alertLines);
-        lines.add("");
-        lines.add(style(DIM, Format.fit(" Ctrl+C to quit", width)));
+        if (live) {
+            lines.add("");
+            lines.add(style(DIM, Format.fit(" Ctrl+C to quit", width)));
+        }
         return lines.size() > height ? lines.subList(0, Math.max(1, height)) : lines;
     }
 
