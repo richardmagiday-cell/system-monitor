@@ -74,6 +74,17 @@ class DashboardTest {
     }
 
     @Test
+    void oneShotOutputKeepsTheNumbersVisible() {
+        for (int width : new int[] {80, 100, 120}) {
+            String screen = String.join("\n", new Dashboard(false, ZoneOffset.UTC, false)
+                    .render(snapshot(), history(), List.of(), List.of(), width, 60));
+            assertTrue(screen.contains("10.0 GiB / 16.0 GiB"), "memory figures at width " + width);
+            assertTrue(screen.contains("1.00 GiB / 4.00 GiB"), "swap figures at width " + width);
+            assertFalse(screen.contains("Ctrl+C"));
+        }
+    }
+
+    @Test
     void processListShrinksToFitHeight() {
         var dash = new Dashboard(false, ZoneOffset.UTC);
         java.util.function.Predicate<String> processRow = l -> l.matches("\\s+10\\d\\d\\s.*");  // pids 1000-1011

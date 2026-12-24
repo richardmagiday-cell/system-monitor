@@ -53,7 +53,8 @@ public final class Dashboard {
 
         // Sparklines only make sense live. Their width depends on the terminal alone, so the layout doesn't shift.
         int sparkWidth = live ? Math.min(30, Math.max(0, (width - 40) / 2)) : 0;
-        int barWidth = Math.max(10, width - LABEL - 9 - (sparkWidth > 0 ? sparkWidth + 2 : 0) - 1);
+        // Leave room after the bar for "16.6 GiB / 31.9 GiB" (about 24 characters), and don't let bars sprawl.
+        int barWidth = Math.max(10, Math.min(50, width - LABEL - 9 - (sparkWidth > 0 ? sparkWidth + 2 : 0) - 25));
 
         lines.add(meter("CPU", s.cpu(), barWidth, sparkWidth > 0 ? Sparkline.of(history.cpu.toArray(), sparkWidth, 1) : "", width));
         lines.addAll(cores(s.cores(), width));
